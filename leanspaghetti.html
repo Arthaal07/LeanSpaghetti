@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>LeanSpaghetti</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap');
+
+:root {
+  --bg:    #0E0E10;
+  --bg2:   #16161A;
+  --bg3:   #1E1E24;
+  --line:  #2A2A35;
+  --acc:   #FF5C3A;
+  --acc2:  #FFB830;
+  --acc3:  #3AFFC8;
+  --txt:   #E8E8EE;
+  --muted: #6B6B80;
+  --grid:  rgba(255,255,255,0.04);
+  --r:     10px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:'DM Mono',monospace;}
+
+/* ── LAYOUT ── */
+#app{display:flex;flex-direction:column;height:100dvh;}
+#topbar{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--bg2);border-bottom:1px solid var(--line);flex-shrink:0;}
+#topbar .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;color:var(--acc);letter-spacing:-.02em;}
+#topbar .sub{font-size:.65rem;color:var(--muted);margin-left:2px;}
+#topbar .spacer{flex:1;}
+.top-btn{background:var(--bg3);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:5px 10px;font-size:.72rem;font-family:'DM Mono',monospace;cursor:pointer;white-space:nowrap;}
+.top-btn.acc{background:var(--acc);border-color:var(--acc);color:#fff;}
+.top-btn.grn{background:var(--acc3);border-color:var(--acc3);color:#000;}
+
+/* Pages */
+.page{display:none;flex:1;overflow-y:auto;overflow-x:hidden;}
+.page.on{display:flex;flex-direction:column;}
+
+/* ── PAGE SETUP ── */
+#pg-setup{padding:16px;}
+.section{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;}
+.section-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.8rem;color:var(--acc);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;}
+.field{margin-bottom:10px;}
+.field label{display:block;font-size:.65rem;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em;}
+.field input,.field select,.field textarea{width:100%;background:var(--bg3);border:1px solid var(--line);border-radius:6px;color:var(--txt);font-family:'DM Mono',monospace;font-size:.78rem;padding:8px 10px;outline:none;}
+.field input:focus,.field select:focus{border-color:var(--acc);}
+
+/* Grille de postes */
+#postes-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px;}
+.poste-card{background:var(--bg3);border:1.5px solid var(--line);border-radius:8px;padding:10px;cursor:pointer;transition:border-color .15s;}
+.poste-card.sel{border-color:var(--acc);}
+.poste-card input{background:transparent;border:none;color:var(--txt);font-family:'DM Mono',monospace;font-size:.75rem;width:100%;outline:none;margin-top:4px;}
+.poste-card .pc-dot{width:20px;height:20px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;font-size:.55rem;font-weight:700;color:#fff;margin-bottom:4px;}
+.add-poste{background:var(--bg3);border:1.5px dashed var(--line);border-radius:8px;padding:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;font-size:.72rem;color:var(--muted);}
+
+/* ── PAGE PLAN ── */
+#pg-plan{position:relative;}
+#plan-canvas-wrap{flex:1;position:relative;overflow:hidden;background:var(--bg3);}
+#plan-canvas{position:absolute;top:0;left:0;touch-action:none;}
+#plan-toolbar{display:flex;gap:6px;padding:8px 12px;background:var(--bg2);border-bottom:1px solid var(--line);flex-shrink:0;overflow-x:auto;}
+.tool-btn{background:var(--bg3);border:1.5px solid var(--line);color:var(--txt);border-radius:6px;padding:6px 10px;font-size:.7rem;font-family:'DM Mono',monospace;cursor:pointer;white-space:nowrap;flex-shrink:0;}
+.tool-btn.on{background:var(--acc);border-color:var(--acc);color:#fff;}
+.tool-btn.del{border-color:#cc3333;color:#cc3333;}
+#plan-hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);color:var(--txt);font-size:.65rem;padding:5px 12px;border-radius:20px;pointer-events:none;}
+
+/* ── PAGE OBSERVE ── */
+#pg-observe{position:relative;}
+#obs-canvas-wrap{flex:1;position:relative;overflow:hidden;}
+#obs-canvas{position:absolute;top:0;left:0;touch-action:none;}
+#obs-hud{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;}
+#chrono{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.95rem;font-weight:500;color:var(--acc2);min-width:70px;text-align:center;}
+#dist-badge{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.72rem;color:var(--acc3);text-align:center;}
+#step-badge{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.65rem;color:var(--muted);text-align:center;max-width:120px;}
+#obs-toolbar{display:flex;gap:6px;padding:8px 10px;background:var(--bg2);border-top:1px solid var(--line);flex-shrink:0;}
+#obs-toolbar button{flex:1;padding:9px 4px;border-radius:8px;border:none;font-family:'DM Mono',monospace;font-size:.72rem;cursor:pointer;}
+#btn-undo{background:var(--bg3);color:var(--muted);border:1px solid var(--line)!important;}
+#btn-pause{background:var(--acc2);color:#000;}
+#btn-stop{background:#cc3333;color:#fff;}
+.obs-label{font-size:.6rem;color:var(--muted);text-align:center;margin-top:2px;}
+
+/* ── PAGE RAPPORT ── */
+#pg-rapport{padding:16px;}
+.rapport-header{background:linear-gradient(135deg,var(--acc),#c0392b);border-radius:var(--r);padding:16px;margin-bottom:14px;}
+.rapport-header h2{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;color:#fff;}
+.rapport-header p{font-size:.7rem;color:rgba(255,255,255,.7);margin-top:4px;}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px;}
+.stat-card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:12px;}
+.stat-card .sv{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;color:var(--acc2);}
+.stat-card .sl{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:2px;}
+#rapport-canvas-wrap{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:14px;}
+#rapport-canvas{display:block;width:100%;}
+.analyse-block{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px;}
+.analyse-block h3{font-size:.72rem;color:var(--acc3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
+.analyse-item{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:.72rem;}
+.analyse-item:last-child{border-bottom:none;}
+.analyse-item .av{color:var(--acc2);font-weight:500;}
+.btn-export{width:100%;padding:12px;background:var(--acc);border:none;border-radius:var(--r);color:#fff;font-family:'DM Mono',monospace;font-size:.82rem;cursor:pointer;margin-bottom:8px;}
+.btn-export.sec{background:var(--bg3);border:1px solid var(--line);color:var(--txt);}
+
+/* ── NAV ── */
+#nav{display:flex;background:var(--bg2);border-top:1px solid var(--line);flex-shrink:0;}
+.nav-i{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;cursor:pointer;border:none;background:none;color:var(--muted);font-size:.58rem;font-family:'DM Mono',monospace;gap:2px;transition:color .15s;}
+.nav-i.on{color:var(--acc);}
+.nav-i .ni{font-size:1.1rem;}
+
+/* ── MODALS ── */
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;align-items:flex-end;justify-content:center;}
+.modal.on{display:flex;}
+.modal-box{background:var(--bg2);border-radius:16px 16px 0 0;padding:20px;width:100%;max-width:420px;max-height:80vh;overflow-y:auto;}
+.modal-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;color:var(--txt);margin-bottom:14px;}
+.modal-btn{display:block;width:100%;padding:11px;background:var(--bg3);border:1px solid var(--line);border-radius:8px;color:var(--txt);font-family:'DM Mono',monospace;font-size:.78rem;cursor:pointer;margin-bottom:8px;text-align:left;}
+.modal-btn.acc{background:var(--acc);border-color:var(--acc);color:#fff;}
+
+/* Toast */
+#toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:var(--bg3);border:1px solid var(--line);color:var(--txt);font-size:.72rem;padding:8px 16px;border-radius:20px;z-index:600;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;}
+#toast.on{opacity:1;}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="topbar">
+    <span class="logo">LeanSpaghetti</span>
+    <span class="sub">v1</span>
+    <div class="spacer"></div>
+    <button class="top-btn" onclick="newSession()">+ Session</button>
+    <button class="top-btn acc" id="btn-start-obs" onclick="startObservation()" style="display:none">▶ Observer</button>
+  </div>
+
+  <!-- ── PAGE SETUP ── -->
+  <div class="page on" id="pg-setup">
+    <div style="padding:16px">
+
+      <div class="section">
+        <div class="section-title">📋 Session</div>
+        <div class="field"><label>Opérateur observé</label><input id="s-op" placeholder="Nom de l'opérateur"></div>
+        <div class="field"><label>Zone / Poste</label><input id="s-zone" placeholder="ex: Poste 7190, Zone caisson"></div>
+        <div class="field"><label>Date</label><input id="s-date" type="date"></div>
+        <div class="field"><label>Observateur</label><input id="s-obs" placeholder="Votre nom"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">📐 Plan de la zone</div>
+        <div style="font-size:.7rem;color:var(--muted);margin-bottom:10px">
+          Définissez les postes et points de la zone. Vous les placerez sur le plan à l'étape suivante.
+        </div>
+        <div id="postes-grid"></div>
+        <button class="add-poste" onclick="addPoste()" style="margin-top:8px">
+          + Ajouter un poste / point
+        </button>
+      </div>
+
+      <div class="section">
+        <div class="section-title">⚙️ Paramètres</div>
+        <div class="field">
+          <label>Échelle (1 carreau = ? mètres)</label>
+          <select id="s-scale">
+            <option value="0.5">0.5 m</option>
+            <option value="1" selected>1 m</option>
+            <option value="2">2 m</option>
+            <option value="5">5 m</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-bottom:16px">
+        <button onclick="goPage('plan')" style="flex:2;padding:12px;background:var(--acc);border:none;border-radius:var(--r);color:#fff;font-family:'DM Mono',monospace;font-size:.78rem;cursor:pointer">
+          Dessiner le plan →
+        </button>
+        <button onclick="triggerImportLeanPlan()" style="flex:1;padding:12px;background:var(--bg3);border:1px solid var(--line);border-radius:var(--r);color:var(--acc3);font-family:'DM Mono',monospace;font-size:.72rem;cursor:pointer">
+          📥 LeanMapper
+        </button>
+      </div>
+      <input type="file" id="inp-leanplan" accept=".json,.leanplan.json" style="display:none" onchange="importLeanPlan(this)">
+    </div>
+  </div>
+
+  <!-- ── PAGE PLAN ── -->
+  <div class="page" id="pg-plan">
+    <div id="plan-toolbar">
+      <button class="tool-btn on" id="tool-move"  onclick="setTool('move')">✋ Déplacer</button>
+      <button class="tool-btn"    id="tool-wall"  onclick="setTool('wall')">🧱 Mur</button>
+      <button class="tool-btn"    id="tool-zone"  onclick="setTool('zone')">⬜ Zone</button>
+      <button class="tool-btn"    id="tool-place" onclick="setTool('place')">📍 Poser poste</button>
+      <button class="tool-btn del" onclick="clearPlan()">🗑 Effacer</button>
+    </div>
+    <div id="plan-canvas-wrap">
+      <canvas id="plan-canvas"></canvas>
+      <div id="plan-hint">✋ Pincez pour zoomer · Deux doigts pour déplacer</div>
+    </div>
+    <div style="padding:10px 12px;background:var(--bg2);border-top:1px solid var(--line);display:flex;gap:8px">
+      <button onclick="goPage('setup')" style="flex:1;padding:10px;background:var(--bg3);border:1px solid var(--line);border-radius:8px;color:var(--muted);font-family:'DM Mono',monospace;font-size:.75rem;cursor:pointer">← Retour</button>
+      <button onclick="validatePlan()" style="flex:2;padding:10px;background:var(--acc);border:none;border-radius:8px;color:#fff;font-family:'DM Mono',monospace;font-size:.75rem;cursor:pointer">Plan validé → Observer</button>
+    </div>
+  </div>
+
+  <!-- ── PAGE OBSERVE ── -->
+  <div class="page" id="pg-observe">
+    <div id="obs-canvas-wrap">
+      <canvas id="obs-canvas"></canvas>
+      <div id="obs-hud">
+        <div id="chrono">00:00</div>
+        <div id="dist-badge">0.0 m</div>
+        <div id="step-badge">Tap sur un poste pour commencer</div>
+      </div>
+    </div>
+    <div id="obs-toolbar">
+      <div style="flex:1">
+        <button id="btn-undo" onclick="undoLast()">↩ Annuler</button>
+        <div class="obs-label">Annuler</div>
+      </div>
+      <div style="flex:1">
+        <button id="btn-pause" onclick="togglePause()">⏸ Pause</button>
+        <div class="obs-label" id="lbl-pause">Pause</div>
+      </div>
+      <div style="flex:1">
+        <button id="btn-stop" onclick="stopObservation()">⏹ Terminer</button>
+        <div class="obs-label">Rapport</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PAGE RAPPORT ── -->
+  <div class="page" id="pg-rapport">
+    <div style="padding:16px;padding-bottom:80px">
+      <div class="rapport-header">
+        <h2 id="r-title">Rapport d'observation</h2>
+        <p id="r-subtitle"></p>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="sv" id="r-dist">—</div><div class="sl">Distance totale</div></div>
+        <div class="stat-card"><div class="sv" id="r-steps">—</div><div class="sl">Déplacements</div></div>
+        <div class="stat-card"><div class="sv" id="r-time">—</div><div class="sl">Durée</div></div>
+        <div class="stat-card"><div class="sv" id="r-va">—</div><div class="sl">Moy. m / dépl.</div></div>
+      </div>
+      <div id="rapport-canvas-wrap">
+        <canvas id="rapport-canvas" height="300"></canvas>
+      </div>
+      <div class="analyse-block">
+        <h3>Déplacements par trajet</h3>
+        <div id="r-trajets"></div>
+      </div>
+      <div class="analyse-block">
+        <h3>Recommandations</h3>
+        <div id="r-recommandations" style="font-size:.72rem;line-height:1.6;color:var(--txt)"></div>
+      </div>
+      <button class="btn-export" onclick="exportRapport()">📥 Exporter PNG</button>
+      <button class="btn-export sec" onclick="showQRSpaghetti()">📱 QR Code rapport</button>
+      <button class="btn-export sec" onclick="newSession()">+ Nouvelle session</button>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <div id="nav">
+    <button class="nav-i on" onclick="goPage('setup')" id="nav-setup">
+      <span class="ni">⚙️</span>Session
+    </button>
+    <button class="nav-i" onclick="goPage('plan')" id="nav-plan">
+      <span class="ni">📐</span>Plan
+    </button>
+    <button class="nav-i" onclick="goPage('observe')" id="nav-observe">
+      <span class="ni">👁</span>Observer
+    </button>
+    <button class="nav-i" onclick="goPage('rapport')" id="nav-rapport">
+      <span class="ni">📊</span>Rapport
+    </button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Modal QR Spaghetti -->
+<div id="modal-qr-sp" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:500;align-items:flex-end;justify-content:center">
+  <div style="background:var(--bg2);border-radius:20px 20px 0 0;padding:20px;width:100%;max-width:400px;text-align:center">
+    <div style="font-family:Syne,sans-serif;font-weight:700;font-size:.9rem;color:var(--acc3);margin-bottom:10px">📱 QR Code rapport</div>
+    <canvas id="qr-sp-canvas" width="220" height="220" style="border-radius:8px;background:#fff;padding:8px;display:block;margin:0 auto 10px"></canvas>
+    <div id="qr-sp-label" style="font-size:.62rem;color:var(--muted);margin-bottom:12px;word-break:break-all"></div>
+    <button onclick="dlQRSp()" style="width:100%;padding:10px;background:var(--acc3);border:none;border-radius:8px;color:#000;font-family:DM Mono,monospace;font-size:.75rem;cursor:pointer;margin-bottom:8px;font-weight:700">⬇️ Télécharger PNG</button>
+    <button onclick="document.getElementById('modal-qr-sp').style.display='none'" style="width:100%;padding:9px;background:var(--bg3);border:1px solid var(--line);border-radius:8px;color:var(--muted);font-family:DM Mono,monospace;font-size:.72rem;cursor:pointer">Fermer</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+var S = {
+  postes: [],       // [{id, label, color, x, y}] positions sur le plan
+  walls:  [],       // [{x1,y1,x2,y2}]
+  zones:  [],       // [{x,y,w,h,label}]
+  scale:  1,        // 1 carreau = N mètres
+  grid:   50,       // px par carreau
+  // Observation
+  path:   [],       // [{posteId, t}] séquence de déplacements
+  tStart: null,
+  tPause: null,
+  paused: false,
+  chronoInterval: null,
+  // Plan camera
+  camX: 0, camY: 0, camZ: 1,
+};
+
+var COLORS = ['#FF5C3A','#FFB830','#3AFFC8','#9B6BFF','#FF6BB8','#4ECBFF','#A8FF3E'];
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════
+function goPage(id) {
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('on'); });
+  document.querySelectorAll('.nav-i').forEach(function(n){ n.classList.remove('on'); });
+  var pg = document.getElementById('pg-'+id);
+  var nv = document.getElementById('nav-'+id);
+  if (pg) pg.classList.add('on');
+  if (nv) nv.classList.add('on');
+  if (id === 'plan')    { setTimeout(initPlanCanvas, 50); }
+  if (id === 'observe') { initObsCanvas(); }
+  if (id === 'rapport') { renderRapport(); }
+  var startBtn = document.getElementById('btn-start-obs');
+  if (startBtn) startBtn.style.display = id === 'plan' ? 'block' : 'none';
+}
+
+function toast(msg, type) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.background = type === 'err' ? '#8B0000' : type === 'ok' ? '#1a4a1a' : 'var(--bg3)';
+  el.classList.add('on');
+  clearTimeout(el._t);
+  el._t = setTimeout(function(){ el.classList.remove('on'); }, 2500);
+}
+
+// ═══════════════════════════════════════════════════════
+// POSTES
+// ═══════════════════════════════════════════════════════
+function addPoste(label) {
+  var id = Date.now();
+  S.postes.push({
+    id: id,
+    label: label || 'Poste ' + (S.postes.length + 1),
+    color: COLORS[S.postes.length % COLORS.length],
+    x: -1, y: -1,  // pas encore placé
+  });
+  renderPostesGrid();
+}
+
+function renderPostesGrid() {
+  var grid = document.getElementById('postes-grid');
+  if (!grid) return;
+  grid.innerHTML = S.postes.map(function(p, i) {
+    return '<div class="poste-card" id="pc-'+p.id+'">'
+      + '<div class="pc-dot" style="background:'+p.color+'">'+( i+1)+'</div>'
+      + '<input value="'+p.label+'" onchange="S.postes['+i+'].label=this.value;renderPlanCanvas()" '
+      + 'onclick="this.select()" placeholder="Nom du poste">'
+      + '</div>';
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// PLAN CANVAS
+// ═══════════════════════════════════════════════════════
+var planCanvas, planCtx;
+var currentTool = 'move';
+var drawStart = null;
+var isPinching = false;
+var lastPinchDist = 0;
+var lastPanX = 0, lastPanY = 0;
+var posteToPlace = null;
+var tempLine = null;
+
+function initPlanCanvas() {
+  planCanvas = document.getElementById('plan-canvas');
+  if (!planCanvas) return;
+  var wrap = document.getElementById('plan-canvas-wrap');
+  planCanvas.width  = wrap.clientWidth;
+  planCanvas.height = wrap.clientHeight;
+  planCtx = planCanvas.getContext('2d');
+
+  // Centrer la vue
+  if (S.camX === 0 && S.camY === 0) {
+    S.camX = planCanvas.width  / 2;
+    S.camY = planCanvas.height / 2;
+  }
+
+  planCanvas.addEventListener('touchstart',  onPlanTouchStart,  {passive:false});
+  planCanvas.addEventListener('touchmove',   onPlanTouchMove,   {passive:false});
+  planCanvas.addEventListener('touchend',    onPlanTouchEnd,    {passive:false});
+  planCanvas.addEventListener('mousedown',   onPlanMouseDown);
+  planCanvas.addEventListener('mousemove',   onPlanMouseMove);
+  planCanvas.addEventListener('mouseup',     onPlanMouseUp);
+
+  renderPlanCanvas();
+}
+
+function setTool(t) {
+  currentTool = t;
+  document.querySelectorAll('.tool-btn').forEach(function(b){ b.classList.remove('on'); });
+  var el = document.getElementById('tool-'+t);
+  if (el) el.classList.add('on');
+
+  // Si 'place' → choisir quel poste placer
+  if (t === 'place') {
+    showPostePickerModal();
+  }
+}
+
+function showPostePickerModal() {
+  var unplaced = S.postes.filter(function(p){ return p.x < 0; });
+  if (!unplaced.length) { toast('Tous les postes sont déjà placés','ok'); setTool('move'); return; }
+  // Modal simple
+  var html = '<div style="position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:400;display:flex;align-items:flex-end;justify-content:center" id="pp-modal" onclick="if(event.target.id===\'pp-modal\')this.remove()">'
+    + '<div style="background:var(--bg2);border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:400px">'
+    + '<div style="font-family:Syne;font-weight:700;font-size:.85rem;margin-bottom:12px">Quel poste placer ?</div>'
+    + unplaced.map(function(p) {
+        return '<button onclick="selectPosteToPlace('+p.id+')" style="display:flex;align-items:center;gap:10px;width:100%;padding:10px;background:var(--bg3);border:1px solid var(--line);border-radius:8px;color:var(--txt);font-family:DM Mono,monospace;font-size:.78rem;cursor:pointer;margin-bottom:8px">'
+          + '<span style="width:24px;height:24px;border-radius:50%;background:'+p.color+';display:inline-block;flex-shrink:0"></span>'
+          + p.label + '</button>';
+      }).join('')
+    + '<button onclick="document.getElementById(\'pp-modal\').remove();setTool(\'move\')" style="width:100%;padding:9px;background:none;border:none;color:var(--muted);font-family:DM Mono,monospace;font-size:.72rem;cursor:pointer">Annuler</button>'
+    + '</div></div>';
+  document.body.insertAdjacentHTML('beforeend', html);
+}
+
+function selectPosteToPlace(id) {
+  posteToPlace = id;
+  var modal = document.getElementById('pp-modal');
+  if (modal) modal.remove();
+  toast('Tapez sur le plan pour placer le poste', 'info');
+}
+
+// Coordonnées écran → monde
+function screenToWorld(sx, sy) {
+  return {
+    x: (sx - S.camX) / S.camZ,
+    y: (sy - S.camY) / S.camZ,
+  };
+}
+
+function worldToScreen(wx, wy) {
+  return {
+    x: wx * S.camZ + S.camX,
+    y: wy * S.camZ + S.camY,
+  };
+}
+
+function snapToGrid(v) {
+  return Math.round(v / S.grid) * S.grid;
+}
+
+function onPlanMouseDown(e) {
+  var pos = screenToWorld(e.offsetX, e.offsetY);
+  handlePlanDown(pos, e.offsetX, e.offsetY);
+}
+function onPlanMouseMove(e) {
+  if (!drawStart && currentTool !== 'move') return;
+  var pos = screenToWorld(e.offsetX, e.offsetY);
+  handlePlanMove(pos, e.offsetX, e.offsetY);
+}
+function onPlanMouseUp(e) {
+  var pos = screenToWorld(e.offsetX, e.offsetY);
+  handlePlanUp(pos);
+}
+
+function onPlanTouchStart(e) {
+  e.preventDefault();
+  if (e.touches.length === 2) {
+    isPinching = true;
+    lastPinchDist = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    lastPanX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+    lastPanY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    return;
+  }
+  isPinching = false;
+  var rect = planCanvas.getBoundingClientRect();
+  var tx = e.touches[0].clientX - rect.left;
+  var ty = e.touches[0].clientY - rect.top;
+  var pos = screenToWorld(tx, ty);
+  handlePlanDown(pos, tx, ty);
+}
+
+function onPlanTouchMove(e) {
+  e.preventDefault();
+  if (e.touches.length === 2) {
+    var dist = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    var midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+    var midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    var rect = planCanvas.getBoundingClientRect();
+    var cx = midX - rect.left;
+    var cy = midY - rect.top;
+
+    // Zoom
+    var dz = dist / lastPinchDist;
+    var newZ = Math.max(0.3, Math.min(4, S.camZ * dz));
+    S.camX = cx - (cx - S.camX) * (newZ / S.camZ);
+    S.camY = cy - (cy - S.camY) * (newZ / S.camZ);
+    S.camZ = newZ;
+
+    // Pan
+    S.camX += midX - lastPanX;
+    S.camY += midY - lastPanY;
+
+    lastPinchDist = dist;
+    lastPanX = midX;
+    lastPanY = midY;
+    renderPlanCanvas();
+    return;
+  }
+  if (isPinching) return;
+  var rect = planCanvas.getBoundingClientRect();
+  var tx = e.touches[0].clientX - rect.left;
+  var ty = e.touches[0].clientY - rect.top;
+  var pos = screenToWorld(tx, ty);
+  handlePlanMove(pos, tx, ty);
+}
+
+function onPlanTouchEnd(e) {
+  if (isPinching && e.touches.length < 2) { isPinching = false; return; }
+  var rect = planCanvas.getBoundingClientRect();
+  var tx = e.changedTouches[0].clientX - rect.left;
+  var ty = e.changedTouches[0].clientY - rect.top;
+  var pos = screenToWorld(tx, ty);
+  handlePlanUp(pos);
+}
+
+var panStart = null;
+var camStartX, camStartY;
+
+function handlePlanDown(pos, sx, sy) {
+  if (currentTool === 'move') {
+    panStart = {sx, sy};
+    camStartX = S.camX;
+    camStartY = S.camY;
+    return;
+  }
+  if (currentTool === 'place' && posteToPlace !== null) {
+    var p = S.postes.find(function(p){ return p.id === posteToPlace; });
+    if (p) {
+      p.x = snapToGrid(pos.x);
+      p.y = snapToGrid(pos.y);
+      posteToPlace = null;
+      setTool('move');
+      renderPlanCanvas();
+      toast(p.label + ' placé ✓', 'ok');
+    }
+    return;
+  }
+  if (currentTool === 'wall' || currentTool === 'zone') {
+    drawStart = {x: snapToGrid(pos.x), y: snapToGrid(pos.y)};
+  }
+}
+
+function handlePlanMove(pos, sx, sy) {
+  if (currentTool === 'move' && panStart) {
+    S.camX = camStartX + (sx - panStart.sx);
+    S.camY = camStartY + (sy - panStart.sy);
+    renderPlanCanvas();
+    return;
+  }
+  if (drawStart && (currentTool === 'wall' || currentTool === 'zone')) {
+    tempLine = {x: snapToGrid(pos.x), y: snapToGrid(pos.y)};
+    renderPlanCanvas();
+  }
+}
+
+function handlePlanUp(pos) {
+  panStart = null;
+  if (!drawStart) return;
+  var ex = snapToGrid(pos.x), ey = snapToGrid(pos.y);
+  if (currentTool === 'wall') {
+    if (Math.abs(ex - drawStart.x) > 5 || Math.abs(ey - drawStart.y) > 5) {
+      S.walls.push({x1:drawStart.x, y1:drawStart.y, x2:ex, y2:ey});
+    }
+  }
+  if (currentTool === 'zone') {
+    if (Math.abs(ex - drawStart.x) > 20 || Math.abs(ey - drawStart.y) > 20) {
+      S.zones.push({x:Math.min(drawStart.x,ex), y:Math.min(drawStart.y,ey),
+        w:Math.abs(ex-drawStart.x), h:Math.abs(ey-drawStart.y), label:''});
+    }
+  }
+  drawStart = null;
+  tempLine = null;
+  renderPlanCanvas();
+}
+
+function clearPlan() {
+  if (!confirm('Effacer tout le plan ?')) return;
+  S.walls = [];
+  S.zones = [];
+  S.postes.forEach(function(p){ p.x=-1;p.y=-1; });
+  renderPlanCanvas();
+}
+
+function renderPlanCanvas(ctx, canvas) {
+  ctx    = ctx    || planCtx;
+  canvas = canvas || planCanvas;
+  if (!ctx || !canvas) return;
+  var W = canvas.width, H = canvas.height;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Fond
+  ctx.fillStyle = '#16161A';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.translate(S.camX, S.camY);
+  ctx.scale(S.camZ, S.camZ);
+
+  // Grille
+  var g = S.grid;
+  var startX = Math.floor(-S.camX / S.camZ / g) * g - g;
+  var startY = Math.floor(-S.camY / S.camZ / g) * g - g;
+  var endX   = startX + W / S.camZ + g*2;
+  var endY   = startY + H / S.camZ + g*2;
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth   = 1/S.camZ;
+  for (var gx = startX; gx < endX; gx += g) {
+    ctx.beginPath(); ctx.moveTo(gx, startY); ctx.lineTo(gx, endY); ctx.stroke();
+  }
+  for (var gy = startY; gy < endY; gy += g) {
+    ctx.beginPath(); ctx.moveTo(startX, gy); ctx.lineTo(endX, gy); ctx.stroke();
+  }
+
+  // Zones
+  S.zones.forEach(function(z) {
+    ctx.fillStyle = 'rgba(58,255,200,0.07)';
+    ctx.strokeStyle = 'rgba(58,255,200,0.3)';
+    ctx.lineWidth = 1.5/S.camZ;
+    ctx.fillRect(z.x, z.y, z.w, z.h);
+    ctx.strokeRect(z.x, z.y, z.w, z.h);
+  });
+
+  // Murs
+  ctx.strokeStyle = '#E8E8EE';
+  ctx.lineWidth = 3/S.camZ;
+  ctx.lineCap = 'round';
+  S.walls.forEach(function(w) {
+    ctx.beginPath();
+    ctx.moveTo(w.x1, w.y1);
+    ctx.lineTo(w.x2, w.y2);
+    ctx.stroke();
+  });
+
+  // Mur en cours
+  if (drawStart && tempLine) {
+    ctx.strokeStyle = 'rgba(255,92,58,0.6)';
+    ctx.lineWidth = 2/S.camZ;
+    ctx.setLineDash([4/S.camZ, 4/S.camZ]);
+    ctx.beginPath();
+    ctx.moveTo(drawStart.x, drawStart.y);
+    ctx.lineTo(tempLine.x, tempLine.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Postes placés
+  S.postes.forEach(function(p, i) {
+    if (p.x < 0) return;
+    var r = 20/S.camZ;
+    // Ombre
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur  = 15/S.camZ;
+    ctx.fillStyle   = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, Math.PI*2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Numéro
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold '+(13/S.camZ)+'px Syne';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(i+1, p.x, p.y);
+
+    // Label
+    ctx.fillStyle = '#E8E8EE';
+    ctx.font = (11/S.camZ)+'px DM Mono';
+    ctx.fillText(p.label, p.x, p.y + r + 12/S.camZ);
+  });
+
+  ctx.restore();
+}
+
+function validatePlan() {
+  var placed = S.postes.filter(function(p){ return p.x >= 0; });
+  if (placed.length < 2) {
+    toast('Placez au moins 2 postes sur le plan', 'err'); return;
+  }
+  goPage('observe');
+  toast('Plan validé — ' + placed.length + ' postes', 'ok');
+}
+
+// ═══════════════════════════════════════════════════════
+// OBSERVATION
+// ═══════════════════════════════════════════════════════
+var obsCanvas, obsCtx;
+
+function initObsCanvas() {
+  obsCanvas = document.getElementById('obs-canvas');
+  if (!obsCanvas) return;
+  var wrap = document.getElementById('obs-canvas-wrap');
+  obsCanvas.width  = wrap.clientWidth;
+  obsCanvas.height = wrap.clientHeight;
+  obsCtx = obsCanvas.getContext('2d');
+
+  obsCanvas.addEventListener('touchstart', onObsTouch, {passive:false});
+  obsCanvas.addEventListener('mousedown',  onObsClick);
+
+  renderObsCanvas();
+}
+
+function startObservation() {
+  goPage('observe');
+  if (!S.tStart) {
+    S.tStart = Date.now();
+    S.path   = [];
+    S.paused = false;
+    S.tPause = null;
+    startChrono();
+  }
+}
+
+function startChrono() {
+  clearInterval(S.chronoInterval);
+  S.chronoInterval = setInterval(function() {
+    if (S.paused) return;
+    var elapsed = (Date.now() - S.tStart - (S.pausedMs||0)) / 1000;
+    var m = Math.floor(elapsed / 60);
+    var s = Math.floor(elapsed % 60);
+    var el = document.getElementById('chrono');
+    if (el) el.textContent = (m<10?'0'+m:m) + ':' + (s<10?'0'+s:s);
+  }, 1000);
+}
+
+function onObsTouch(e) {
+  e.preventDefault();
+  if (e.touches.length !== 1) return;
+  var rect = obsCanvas.getBoundingClientRect();
+  var tx = e.touches[0].clientX - rect.left;
+  var ty = e.touches[0].clientY - rect.top;
+  handleObsTap(tx, ty);
+}
+
+function onObsClick(e) {
+  handleObsTap(e.offsetX, e.offsetY);
+}
+
+function handleObsTap(sx, sy) {
+  if (S.paused) { toast('Reprendre d\'abord l\'observation', 'info'); return; }
+
+  // Trouver le poste le plus proche (rayon de tap = 50px)
+  var world = screenToWorld(sx, sy);
+  var TAP_R = 50 / S.camZ;
+  var best = null, bestDist = TAP_R;
+
+  S.postes.forEach(function(p) {
+    if (p.x < 0) return;
+    var d = Math.hypot(p.x - world.x, p.y - world.y);
+    if (d < bestDist) { bestDist = d; best = p; }
+  });
+
+  if (!best) return;
+
+  // Éviter doublon consécutif
+  if (S.path.length && S.path[S.path.length-1].posteId === best.id) return;
+
+  S.path.push({posteId: best.id, t: Date.now()});
+
+  // Feedback visuel
+  var sb = document.getElementById('step-badge');
+  if (sb) sb.textContent = '→ ' + best.label;
+
+  updateDistBadge();
+  renderObsCanvas();
+  toast('→ ' + best.label, 'ok');
+}
+
+function updateDistBadge() {
+  var dist = calcTotalDist();
+  var el = document.getElementById('dist-badge');
+  if (el) el.textContent = dist.toFixed(1) + ' m';
+}
+
+function calcTotalDist() {
+  var total = 0;
+  var sc = parseFloat(document.getElementById('s-scale') ? document.getElementById('s-scale').value : S.scale) || 1;
+  for (var i=1; i<S.path.length; i++) {
+    var pa = S.postes.find(function(p){ return p.id===S.path[i-1].posteId; });
+    var pb = S.postes.find(function(p){ return p.id===S.path[i].posteId; });
+    if (pa && pb && pa.x>=0 && pb.x>=0) {
+      total += Math.hypot(pb.x-pa.x, pb.y-pa.y) / S.grid * sc;
+    }
+  }
+  return total;
+}
+
+function undoLast() {
+  if (S.path.length > 0) {
+    S.path.pop();
+    updateDistBadge();
+    renderObsCanvas();
+    toast('Dernier déplacement annulé', 'info');
+  }
+}
+
+function togglePause() {
+  S.paused = !S.paused;
+  if (S.paused) {
+    S.tPause = Date.now();
+    S.pausedMs = S.pausedMs || 0;
+    document.getElementById('btn-pause').textContent = '▶ Reprendre';
+    document.getElementById('lbl-pause').textContent = 'Reprendre';
+    toast('Observation en pause', 'info');
+  } else {
+    if (S.tPause) S.pausedMs = (S.pausedMs||0) + (Date.now() - S.tPause);
+    S.tPause = null;
+    document.getElementById('btn-pause').textContent = '⏸ Pause';
+    document.getElementById('lbl-pause').textContent = 'Pause';
+    toast('Observation reprise', 'ok');
+  }
+}
+
+function stopObservation() {
+  clearInterval(S.chronoInterval);
+  S.paused = false;
+  goPage('rapport');
+}
+
+function renderObsCanvas() {
+  if (!obsCtx || !obsCanvas) return;
+  var W = obsCanvas.width, H = obsCanvas.height;
+  obsCtx.clearRect(0, 0, W, H);
+
+  // Fond et grille — copier depuis plan
+  renderPlanCanvas(obsCtx, obsCanvas);
+
+  // Chemin spaghetti
+  if (S.path.length < 2) return;
+
+  obsCtx.save();
+  obsCtx.translate(S.camX, S.camY);
+  obsCtx.scale(S.camZ, S.camZ);
+
+  // Dessiner les lignes avec gradient de couleur (début → fin)
+  for (var i=1; i<S.path.length; i++) {
+    var pa = S.postes.find(function(p){ return p.id===S.path[i-1].posteId; });
+    var pb = S.postes.find(function(p){ return p.id===S.path[i].posteId; });
+    if (!pa || !pb || pa.x<0 || pb.x<0) continue;
+
+    var t = i / S.path.length;
+    // Couleur : orange → cyan (début → fin)
+    var r = Math.round(255 - t*197);
+    var g = Math.round(92  + t*163);
+    var b = Math.round(58  + t*142);
+    var alpha = 0.6 + t*0.3;
+
+    obsCtx.strokeStyle = 'rgba('+r+','+g+','+b+','+alpha+')';
+    obsCtx.lineWidth   = (2.5 + t*1) / S.camZ;
+    obsCtx.lineCap     = 'round';
+
+    // Flèche
+    obsCtx.beginPath();
+    obsCtx.moveTo(pa.x, pa.y);
+    obsCtx.lineTo(pb.x, pb.y);
+    obsCtx.stroke();
+
+    // Flèche directionnelle
+    var angle = Math.atan2(pb.y-pa.y, pb.x-pa.x);
+    var mx = (pa.x+pb.x)/2, my = (pa.y+pb.y)/2;
+    var as = 8/S.camZ;
+    obsCtx.fillStyle = 'rgba('+r+','+g+','+b+','+alpha+')';
+    obsCtx.beginPath();
+    obsCtx.moveTo(mx + Math.cos(angle)*as, my + Math.sin(angle)*as);
+    obsCtx.lineTo(mx + Math.cos(angle+2.4)*as*0.7, my + Math.sin(angle+2.4)*as*0.7);
+    obsCtx.lineTo(mx + Math.cos(angle-2.4)*as*0.7, my + Math.sin(angle-2.4)*as*0.7);
+    obsCtx.closePath();
+    obsCtx.fill();
+  }
+
+  // Numéro de séquence sur chaque poste
+  var visits = {};
+  S.path.forEach(function(step, i) {
+    if (!visits[step.posteId]) visits[step.posteId] = [];
+    visits[step.posteId].push(i+1);
+  });
+
+  obsCtx.restore();
+}
+
+// ═══════════════════════════════════════════════════════
+// RAPPORT
+// ═══════════════════════════════════════════════════════
+function renderRapport() {
+  var op    = (document.getElementById('s-op')   ||{}).value   || '—';
+  var zone  = (document.getElementById('s-zone') ||{}).value   || '—';
+  var date  = (document.getElementById('s-date') ||{}).value   || '';
+  var sc    = parseFloat((document.getElementById('s-scale')||{}).value||1);
+  var dist  = calcTotalDist();
+  var steps = Math.max(0, S.path.length - 1);
+  var elapsed = S.tStart ? (Date.now()-S.tStart-(S.pausedMs||0))/1000 : 0;
+
+  var el = function(id){ return document.getElementById(id); };
+  if (el('r-title'))    el('r-title').textContent    = 'Diagramme spaghetti — ' + zone;
+  if (el('r-subtitle')) el('r-subtitle').textContent = op + ' · ' + date;
+  if (el('r-dist'))     el('r-dist').textContent     = dist.toFixed(1) + ' m';
+  if (el('r-steps'))    el('r-steps').textContent    = steps;
+  if (el('r-time'))     el('r-time').textContent     = fmtTime(elapsed);
+  if (el('r-va'))       el('r-va').textContent       = steps>0 ? (dist/steps).toFixed(1)+' m' : '—';
+
+  // Tracer sur le canvas rapport
+  var rc = document.getElementById('rapport-canvas');
+  if (rc) {
+    var wrap = document.getElementById('rapport-canvas-wrap');
+    rc.width  = wrap.clientWidth;
+    rc.height = 320;
+    var rCtx  = rc.getContext('2d');
+
+    // Sauvegarder la caméra
+    var savedX = S.camX, savedY = S.camY, savedZ = S.camZ;
+
+    // Auto-fit pour le rapport
+    autoFitCamera(rCtx, rc);
+    renderPlanCanvas(rCtx, rc);
+
+    // Spaghetti sur le canvas rapport
+    if (S.path.length >= 2) {
+      rCtx.save();
+      rCtx.translate(S.camX, S.camY);
+      rCtx.scale(S.camZ, S.camZ);
+      for (var i=1; i<S.path.length; i++) {
+        var pa = S.postes.find(function(p){ return p.id===S.path[i-1].posteId; });
+        var pb = S.postes.find(function(p){ return p.id===S.path[i].posteId; });
+        if (!pa||!pb||pa.x<0||pb.x<0) continue;
+        var t = i/S.path.length;
+        var r = Math.round(255-t*197), g = Math.round(92+t*163), b = Math.round(58+t*142);
+        rCtx.strokeStyle = 'rgba('+r+','+g+','+b+',0.8)';
+        rCtx.lineWidth = 2/S.camZ;
+        rCtx.lineCap = 'round';
+        rCtx.beginPath();
+        rCtx.moveTo(pa.x, pa.y);
+        rCtx.lineTo(pb.x, pb.y);
+        rCtx.stroke();
+      }
+      rCtx.restore();
+    }
+
+    // Restaurer caméra
+    S.camX=savedX;S.camY=savedY;S.camZ=savedZ;
+  }
+
+  // Trajets détaillés
+  var trajHtml = '';
+  var trajCount = {};
+  for (var i=1; i<S.path.length; i++) {
+    var pa2 = S.postes.find(function(p){ return p.id===S.path[i-1].posteId; });
+    var pb2 = S.postes.find(function(p){ return p.id===S.path[i].posteId; });
+    if (!pa2||!pb2) continue;
+    var key = pa2.label + ' → ' + pb2.label;
+    var d2  = Math.hypot(pb2.x-pa2.x, pb2.y-pa2.y)/S.grid*sc;
+    if (!trajCount[key]) trajCount[key]={count:0,dist:0};
+    trajCount[key].count++;
+    trajCount[key].dist+=d2;
+  }
+  var keys = Object.keys(trajCount).sort(function(a,b){ return trajCount[b].count-trajCount[a].count; });
+  trajHtml = keys.map(function(k) {
+    return '<div class="analyse-item">'
+      + '<span>' + k + '</span>'
+      + '<span class="av">' + trajCount[k].count + '× — ' + trajCount[k].dist.toFixed(1) + ' m</span>'
+      + '</div>';
+  }).join('');
+  if (el('r-trajets')) el('r-trajets').innerHTML = trajHtml || '<div style="font-size:.7rem;color:var(--muted)">Aucun déplacement enregistré</div>';
+
+  // Recommandations
+  var recomm = genRecommandations(trajCount, dist, steps, sc);
+  if (el('r-recommandations')) el('r-recommandations').innerHTML = recomm;
+}
+
+function autoFitCamera(ctx, canvas) {
+  var placed = S.postes.filter(function(p){ return p.x>=0; });
+  if (!placed.length) return;
+  var minX = Math.min.apply(null, placed.map(function(p){return p.x;})) - S.grid*2;
+  var maxX = Math.max.apply(null, placed.map(function(p){return p.x;})) + S.grid*2;
+  var minY = Math.min.apply(null, placed.map(function(p){return p.y;})) - S.grid*2;
+  var maxY = Math.max.apply(null, placed.map(function(p){return p.y;})) + S.grid*2;
+  var rangeX = maxX-minX, rangeY = maxY-minY;
+  if (!rangeX||!rangeY) return;
+  var z = Math.min(canvas.width/rangeX, canvas.height/rangeY) * 0.85;
+  S.camZ = z;
+  S.camX = canvas.width/2  - (minX+rangeX/2)*z;
+  S.camY = canvas.height/2 - (minY+rangeY/2)*z;
+}
+
+function genRecommandations(trajCount, dist, steps, sc) {
+  var recs = [];
+  var keys = Object.keys(trajCount);
+  if (!keys.length) return '<span style="color:var(--muted)">Démarrez une observation pour obtenir des recommandations.</span>';
+
+  // Trajets fréquents non réciproques (potentiel de rapprochement)
+  var topTraj = keys.sort(function(a,b){ return trajCount[b].count-trajCount[a].count; })[0];
+  if (trajCount[topTraj] && trajCount[topTraj].count >= 3) {
+    recs.push('⚠️ Le trajet <strong>' + topTraj + '</strong> est répété <strong>' + trajCount[topTraj].count + ' fois</strong> — envisager de rapprocher ces postes ou de regrouper les pièces.');
+  }
+
+  // Distance totale élevée
+  if (dist > 50) {
+    recs.push('📏 Distance totale importante (<strong>' + dist.toFixed(1) + ' m</strong>) — analyser les causes de ces déplacements (approvisionnement, outils, contrôle).');
+  }
+
+  // Ratio distance/déplacement
+  var moy = steps > 0 ? dist/steps : 0;
+  if (moy > 5) {
+    recs.push('🚶 Distance moyenne par déplacement élevée (<strong>' + moy.toFixed(1) + ' m</strong>) — les postes éloignés génèrent des gaspillages de type <em>transport</em>.');
+  }
+
+  // Aller-retours
+  var retours = 0;
+  for (var i=2; i<S.path.length; i++) {
+    if (S.path[i].posteId === S.path[i-2].posteId) retours++;
+  }
+  if (retours >= 2) {
+    recs.push('🔄 <strong>' + retours + ' aller(s)-retour(s)</strong> détecté(s) — vérifier si les informations ou les pièces sont disponibles au bon poste.');
+  }
+
+  if (!recs.length) recs.push('✅ Aucun gaspillage majeur détecté — la disposition des postes semble adaptée.');
+
+  return recs.join('<br><br>');
+}
+
+function fmtTime(s) {
+  var m = Math.floor(s/60), sec = Math.floor(s%60);
+  return (m<10?'0'+m:m)+':'+(sec<10?'0'+sec:sec);
+}
+
+function exportRapport() {
+  var rc = document.getElementById('rapport-canvas');
+  if (!rc) return;
+  var link = document.createElement('a');
+  link.download = 'spaghetti-' + (Date.now()) + '.png';
+  link.href = rc.toDataURL('image/png');
+  link.click();
+  toast('PNG exporté ✓', 'ok');
+}
+
+// ═══════════════════════════════════════════════════════
+// SESSION
+// ═══════════════════════════════════════════════════════
+function newSession() {
+  if (S.path.length > 0 && !confirm('Démarrer une nouvelle session ? Les données actuelles seront perdues.')) return;
+  S.postes  = [];
+  S.walls   = [];
+  S.zones   = [];
+  S.path    = [];
+  S.tStart  = null;
+  S.paused  = false;
+  S.pausedMs = 0;
+  S.camX    = 0;
+  S.camY    = 0;
+  S.camZ    = 1;
+  clearInterval(S.chronoInterval);
+  var chrono = document.getElementById('chrono');
+  if (chrono) chrono.textContent = '00:00';
+  renderPostesGrid();
+  goPage('setup');
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+window.addEventListener('resize', function() {
+  if (planCanvas) {
+    var wrap = document.getElementById('plan-canvas-wrap');
+    if (wrap) { planCanvas.width=wrap.clientWidth; planCanvas.height=wrap.clientHeight; renderPlanCanvas(); }
+  }
+  if (obsCanvas) {
+    var wrap2 = document.getElementById('obs-canvas-wrap');
+    if (wrap2) { obsCanvas.width=wrap2.clientWidth; obsCanvas.height=wrap2.clientHeight; renderObsCanvas(); }
+  }
+});
+
+// Données de démo
+document.getElementById('s-date').value = new Date().toISOString().slice(0,10);
+
+// Postes de démo
+addPoste('Stock pièces');
+addPoste('Poste 7190');
+addPoste('Contrôle');
+addPoste('Outils');
+addPoste('Évacuation');
+// ═══════════════════════════════════════════════════════
+// IMPORT .leanplan.json (depuis LeanMapper)
+// ═══════════════════════════════════════════════════════
+function triggerImportLeanPlan() {
+  var inp = document.getElementById('inp-leanplan');
+  if (inp) { inp.value=''; inp.click(); }
+}
+
+function importLeanPlan(input) {
+  var file = input.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      var data = JSON.parse(e.target.result);
+      if (!data._type || data._type !== 'leanplan') {
+        toast('Format non reconnu — exportez depuis LeanMapper','err'); return;
+      }
+
+      var pxPerM = data.pxPerM || 60;
+      var scale  = data.scale  || 1;
+
+      // Importer les postes
+      S.postes = (data.nodes || []).map(function(n) {
+        return {
+          id:    n.id || Date.now() + Math.random(),
+          label: n.label || 'Poste',
+          color: n.color || '#FF5C3A',
+          x:     n.x,
+          y:     n.y,
+        };
+      });
+
+      // Importer les murs
+      S.walls = data.walls || [];
+
+      // Importer les zones
+      S.zones = data.zones || [];
+
+      // Régler l'échelle
+      S.scale = scale;
+      var selScale = document.getElementById('s-scale');
+      if (selScale) selScale.value = String(scale);
+
+      // Mettre à jour l'affichage
+      renderPostesGrid();
+
+      // Centrer la caméra sur les postes
+      if (S.postes.length) {
+        var minX = Math.min.apply(null, S.postes.map(function(p){return p.x;}));
+        var maxX = Math.max.apply(null, S.postes.map(function(p){return p.x;}));
+        var minY = Math.min.apply(null, S.postes.map(function(p){return p.y;}));
+        var maxY = Math.max.apply(null, S.postes.map(function(p){return p.y;}));
+        // La caméra sera centrée lors de l'init du canvas plan
+        S._importBounds = {minX:minX-100,maxX:maxX+100,minY:minY-100,maxY:maxY+100};
+      }
+
+      toast(S.postes.length+' poste(s) importé(s) depuis LeanMapper ✓','ok');
+
+      // Aller directement au plan
+      setTimeout(function(){
+        goPage('plan');
+        // Centrer la vue si bounds disponibles
+        if (S._importBounds && planCanvas) {
+          var b = S._importBounds;
+          var rx = b.maxX-b.minX, ry = b.maxY-b.minY;
+          if (rx>0 && ry>0) {
+            S.camZ = Math.min(planCanvas.width/rx, planCanvas.height/ry) * 0.85;
+            S.camX = planCanvas.width/2  - (b.minX+rx/2)*S.camZ;
+            S.camY = planCanvas.height/2 - (b.minY+ry/2)*S.camZ;
+          }
+          renderPlanCanvas();
+        }
+      }, 200);
+
+    } catch(e) {
+      toast('Erreur lecture fichier : '+e.message,'err');
+    }
+    input.value = '';
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+// ── QR Code LeanSpaghetti ────────────────────────────
+function qrMatrix(text) {
+  var data=[];for(var i=0;i<text.length;i++)data.push(text.charCodeAt(i));
+  var N=29,mat=[];
+  for(var r=0;r<N;r++){mat.push([]);for(var c=0;c<N;c++)mat[r].push(-1);}
+  function setM(r,c,v){if(r>=0&&r<N&&c>=0&&c<N)mat[r][c]=v;}
+  function finder(tr,tc){for(var r=-1;r<=7;r++)for(var c=-1;c<=7;c++){if(r<0||r>=7||c<0||c>=7)setM(tr+r,tc+c,0);else if(r===0||r===6||c===0||c===6)setM(tr+r,tc+c,1);else if(r>=2&&r<=4&&c>=2&&c<=4)setM(tr+r,tc+c,1);else setM(tr+r,tc+c,0);}}
+  finder(0,0);finder(0,N-7);finder(N-7,0);
+  for(var i=8;i<N-8;i++){setM(6,i,i%2===0?1:0);setM(i,6,i%2===0?1:0);}
+  setM(N-8,8,1);
+  var fmt=[1,1,1,0,1,1,1,1,1,0,0,0,1,0,0];
+  var fp=[[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[7,8],[8,8],[8,7],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0]];
+  var fp2=[[N-1,8],[N-2,8],[N-3,8],[N-4,8],[N-5,8],[N-6,8],[N-7,8],[8,N-8],[8,N-7],[8,N-6],[8,N-5],[8,N-4],[8,N-3],[8,N-2],[8,N-1]];
+  for(var k=0;k<15;k++){setM(fp[k][0],fp[k][1],fmt[k]);setM(fp2[k][0],fp2[k][1],fmt[k]);}
+  var bits=[],lenBits=text.length;
+  function pushBits(v,n){for(var b=n-1;b>=0;b--)bits.push((v>>b)&1);}
+  pushBits(4,4);pushBits(lenBits,8);
+  for(var i=0;i<data.length;i++)pushBits(data[i],8);
+  pushBits(0,4);while(bits.length%8!==0)bits.push(0);
+  var pads=[236,17];while(bits.length<152){for(var p=0;p<2&&bits.length<152;p++)for(var pb=7;pb>=0;pb--)bits.push((pads[p]>>pb)&1);}
+  var bytes=[];for(var i=0;i<bits.length;i+=8){var b=0;for(var j=0;j<8;j++)b=(b<<1)|bits[i+j];bytes.push(b);}
+  var col=N-1,row=N-1,up=true,bi=0;
+  var used=[];for(var r=0;r<N;r++){used.push([]);for(var c=0;c<N;c++)used[r].push(mat[r][c]!==-1);}
+  while(col>0&&bi<bytes.length*8){
+    if(col===6)col--;
+    for(var step=0;step<N;step++){var r=up?N-1-step:step;for(var side=0;side<2;side++){var c2=col-side;if(!used[r][c2]){var bit=bi<bytes.length*8?(bytes[Math.floor(bi/8)]>>(7-bi%8))&1:0;mat[r][c2]=bit;bi++;used[r][c2]=true;}}}
+    up=!up;col-=2;
+  }
+  for(var r=0;r<N;r++)for(var c=0;c<N;c++){
+    var fixed=((r<9&&c<9)||(r<9&&c>N-9)||(r>N-9&&c<9)||r===6||c===6);
+    if(mat[r][c]!==-1&&!fixed)mat[r][c]^=((r+c)%2===0?1:0);
+  }
+  return mat;
+}
+
+function showQRSpaghetti() {
+  var op=(document.getElementById('s-op')||{}).value||'—';
+  var zone=(document.getElementById('s-zone')||{}).value||'—';
+  var dist=calcTotalDist();
+  var txt='LeanSpaghetti|'+zone+'|'+op+'|'+Math.max(0,S.path.length-1)+'dep|'+dist.toFixed(1)+'m';
+  if(txt.length>90) txt=txt.slice(0,90);
+  var mat=qrMatrix(txt);
+  var cv=document.getElementById('qr-sp-canvas');
+  if(!cv) return;
+  var ctx=cv.getContext('2d');
+  var N=mat.length,cs=Math.floor(220/N);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,220,220);
+  ctx.fillStyle='#000';
+  for(var r=0;r<N;r++)for(var c=0;c<N;c++)if(mat[r][c]===1)ctx.fillRect(c*cs,r*cs,cs,cs);
+  var lbl=document.getElementById('qr-sp-label');
+  if(lbl) lbl.textContent=txt;
+  document.getElementById('modal-qr-sp').style.display='flex';
+}
+
+function dlQRSp() {
+  var cv=document.getElementById('qr-sp-canvas');
+  if(!cv) return;
+  var a=document.createElement('a');
+  a.href=cv.toDataURL('image/png');
+  a.download='spaghetti-qr.png';
+  a.click();
+}
+
+</script>
+</body>
+</html>
